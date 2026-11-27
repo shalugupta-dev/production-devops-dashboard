@@ -1,0 +1,483 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard Overview | DevOps{% endblock %}
+
+{% block content %}
+
+<!-- SYSTEM STATUS -->
+<section class="status-banner">
+    <div>
+        <h3>System Operational</h3>
+        <p>Your DevOps platform is running normally.</p>
+    </div>
+    <span class="online">● ALL SYSTEMS ONLINE</span>
+</section>
+
+
+<!-- DASHBOARD STATISTICS -->
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <p>Total Deployments</p>
+        <h2>{{ total }}</h2>
+        <span>All deployments</span>
+    </div>
+
+    <div class="stat-card">
+        <p>Successful</p>
+        <h2 class="success">{{ successful }}</h2>
+        <span>Completed successfully</span>
+    </div>
+
+    <div class="stat-card">
+        <p>Failed</p>
+        <h2 class="danger">{{ failed }}</h2>
+        <span>Failed deployments</span>
+    </div>
+
+    <div class="stat-card">
+        <p>Pending</p>
+        <h2 class="warning">{{ pending }}</h2>
+        <span>Waiting for execution</span>
+    </div>
+
+</section>
+
+
+<!-- DEPLOYMENTS -->
+<section class="panel" id="deployments">
+
+    <div class="panel-heading">
+        <div>
+            <h2>Recent Deployments</h2>
+            <p>Manage your application deployments</p>
+        </div>
+
+        <button type="button" onclick="showDeploymentForm()">
+            + New Deployment
+        </button>
+    </div>
+
+
+    <!-- SEARCH AND FILTER -->
+    <form method="GET" action="/" class="filter-form">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search project name..."
+            value="{{ search }}"
+        >
+
+        <select name="environment">
+
+            <option value="">All Environments</option>
+
+            <option value="Development"
+                {% if selected_environment == "Development" %}selected{% endif %}>
+                Development
+            </option>
+
+            <option value="Staging"
+                {% if selected_environment == "Staging" %}selected{% endif %}>
+                Staging
+            </option>
+
+            <option value="Production"
+                {% if selected_environment == "Production" %}selected{% endif %}>
+                Production
+            </option>
+
+        </select>
+
+
+        <select name="status">
+
+            <option value="">All Statuses</option>
+
+            <option value="Pending"
+                {% if selected_status == "Pending" %}selected{% endif %}>
+                Pending
+            </option>
+
+            <option value="Success"
+                {% if selected_status == "Success" %}selected{% endif %}>
+                Success
+            </option>
+
+            <option value="Failed"
+                {% if selected_status == "Failed" %}selected{% endif %}>
+                Failed
+            </option>
+
+        </select>
+
+        <button type="submit">Apply Filters</button>
+
+        <a href="/" class="reset-btn">Reset</a>
+
+    </form>
+
+
+    <!-- CREATE DEPLOYMENT FORM -->
+    <form
+        id="deployment-form"
+        class="deployment-form"
+        style="display:none;"
+    >
+
+        <input
+            type="text"
+            name="project_name"
+            placeholder="Project Name"
+            required
+        >
+
+        <select name="environment" required>
+
+            <option value="">Select Environment</option>
+
+            <option value="Development">Development</option>
+            <option value="Staging">Staging</option>
+            <option value="Production">Production</option>
+
+        </select>
+
+        <input
+            type="text"
+            name="version"
+            placeholder="Version (v1.0.0)"
+            required
+        >
+
+        <button type="submit">Create Deployment</button>
+
+    </form>
+
+
+    <!-- DEPLOYMENT TABLE -->
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>PROJECT</th>
+                    <th>ENVIRONMENT</th>
+                    <th>VERSION</th>
+                    <th>STATUS</th>
+                    <th>ACTION</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in deployments %}
+
+                <tr>
+
+                    <td>#{{ item.id }}</td>
+
+                    <td>{{ item.project_name }}</td>
+
+                    <td>{{ item.environment }}</td>
+
+                    <td>{{ item.version }}</td>
+
+                    <td>
+                        <span class="badge {{ item.status|lower }}">
+                            {{ item.status }}
+                        </span>
+                    </td>
+
+                    <td>
+
+                        <select
+                            onchange="updateDeployment({{ item.id }}, this.value)"
+                        >
+
+                            <option value="">Change Status</option>
+
+                            <option value="Pending"
+                                {% if item.status == "Pending" %}selected{% endif %}>
+                                Pending
+                            </option>
+
+                            <option value="Success"
+                                {% if item.status == "Success" %}selected{% endif %}>
+                                Success
+                            </option>
+
+                            <option value="Failed"
+                                {% if item.status == "Failed" %}selected{% endif %}>
+                                Failed
+                            </option>
+
+                        </select>
+
+                        <button
+                            type="button"
+                            class="small-btn"
+                            onclick="deleteDeployment({{ item.id }})"
+                        >
+                            Delete
+                        </button>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6" style="text-align:center; padding:25px;">
+                        No deployments found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- LIVE INFRASTRUCTURE MONITORING -->
+
+<section class="panel monitoring" id="monitoring">
+
+    <h2>Infrastructure Monitoring</h2>
+    <p>Live monitoring of your system resources.</p>
+
+    <div class="monitor-grid">
+
+        <div class="resource-card">
+            <span>CPU Usage</span>
+            <h2 id="cpu-usage">Loading...</h2>
+            <div class="usage-track">
+                <div id="cpu-bar" class="usage-fill"></div>
+            </div>
+            <small>Processor utilization</small>
+        </div>
+
+        <div class="resource-card">
+            <span>Memory Usage</span>
+            <h2 id="memory-usage">Loading...</h2>
+            <div class="usage-track">
+                <div id="memory-bar" class="usage-fill"></div>
+            </div>
+            <small>RAM utilization</small>
+        </div>
+
+        <div class="resource-card">
+            <span>Disk Usage (C:)</span>
+            <h2 id="disk-usage">Loading...</h2>
+            <div class="usage-track">
+                <div id="disk-bar" class="usage-fill"></div>
+            </div>
+            <small>Disk utilization</small>
+        </div>
+
+        <div class="resource-card">
+            <span>Server Status</span>
+            <h2 id="server-status" class="success">Checking...</h2>
+            <small>Application health</small>
+        </div>
+
+    </div>
+
+    <p id="monitoring-updated">
+        Waiting for monitoring data...
+    </p>
+
+</section>
+
+<script>
+function updateProgressBar(id, value) {
+    const bar = document.getElementById(id);
+
+    const percentage = Math.max(0, Math.min(100, value));
+
+    bar.style.width = percentage + "%";
+
+    if (percentage >= 80) {
+        bar.style.backgroundColor = "#ef4444";
+    } else if (percentage >= 60) {
+        bar.style.backgroundColor = "#f59e0b";
+    } else {
+        bar.style.backgroundColor = "#22c55e";
+    }
+}
+
+async function updateMonitoring() {
+    try {
+        const response = await fetch("/api/monitoring");
+
+        if (!response.ok) {
+            throw new Error("Monitoring API failed");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("cpu-usage").textContent =
+            data.cpu + "%";
+
+        document.getElementById("memory-usage").textContent =
+            data.memory + "%";
+
+        document.getElementById("disk-usage").textContent =
+            data.disk + "%";
+
+        document.getElementById("server-status").textContent =
+            data.server;
+
+        updateProgressBar("cpu-bar", data.cpu);
+        updateProgressBar("memory-bar", data.memory);
+        updateProgressBar("disk-bar", data.disk);
+
+        document.getElementById("monitoring-updated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+        document.getElementById("server-status").textContent =
+            "Unavailable";
+
+        document.getElementById("monitoring-updated").textContent =
+            "Unable to fetch monitoring data.";
+
+        console.error("Monitoring error:", error);
+    }
+}
+
+updateMonitoring();
+setInterval(updateMonitoring, 5000);
+</script>
+
+
+<!-- CI/CD PIPELINE -->
+<section class="panel monitoring" id="pipeline">
+
+    <h2>CI/CD Pipeline</h2>
+
+    <p>Automated pipeline integration with Jenkins.</p>
+
+    <div class="monitor-grid">
+
+        <div>
+            <span>Source Control</span>
+            <h2>GitHub</h2>
+            <small>Repository integration pending</small>
+        </div>
+
+        <div>
+            <span>Build System</span>
+            <h2>Jenkins</h2>
+            <small>Pipeline integration pending</small>
+        </div>
+
+        <div>
+            <span>Deployment</span>
+            <h2>Docker</h2>
+            <small>Container deployment pending</small>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- PLATFORM SETTINGS -->
+<section class="panel monitoring" id="settings">
+
+    <h2>Platform Settings</h2>
+
+    <p>Production DevOps Dashboard version 1.0.0</p>
+
+    <div class="monitor-grid">
+
+        <div>
+            <span>Application</span>
+            <h2>Flask</h2>
+            <small>Backend framework</small>
+        </div>
+
+        <div>
+            <span>Database</span>
+            <h2>SQLite</h2>
+            <small>Database engine</small>
+        </div>
+
+        <div>
+            <span>Authentication</span>
+            <h2 class="success">Enabled</h2>
+            <small>User login protection</small>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- LIVE MONITORING JAVASCRIPT -->
+<script>
+
+async function updateMonitoring() {
+
+    try {
+
+        const response = await fetch("/api/monitoring");
+
+        if (!response.ok) {
+            throw new Error("Monitoring API failed");
+        }
+
+        const data = await response.json();
+
+        document.getElementById("cpu-usage").textContent =
+            data.cpu + "%";
+
+        document.getElementById("memory-usage").textContent =
+            data.memory + "%";
+
+        document.getElementById("disk-usage").textContent =
+            data.disk + "%";
+
+        document.getElementById("server-status").textContent =
+            data.server;
+
+        document.getElementById("monitoring-updated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+    }
+
+    catch (error) {
+
+        document.getElementById("server-status").textContent =
+            "Unavailable";
+
+        document.getElementById("monitoring-updated").textContent =
+            "Unable to fetch monitoring data.";
+
+        console.error("Monitoring error:", error);
+
+    }
+
+}
+
+
+// First monitoring request
+updateMonitoring();
+
+
+// Refresh every 5 seconds
+setInterval(updateMonitoring, 5000);
+
+</script>
+
+{% endblock %}

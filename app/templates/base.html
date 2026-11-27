@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}DevOps Dashboard{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <h2 class="logo">⚙ DevOps</h2>
+
+        <p class="menu-label">MAIN MENU</p>
+
+        <a href="{{ url_for('main.dashboard') }}" class="active">
+            ▦ Dashboard
+        </a>
+
+        <a href="{{ url_for('main.dashboard') }}#deployments">
+            🚀 Deployments
+        </a>
+
+        <a href="{{ url_for('main.dashboard') }}#monitoring">
+            📊 Monitoring
+        </a>
+
+        <a href="{{ url_for('main.dashboard') }}#pipeline">
+            🔄 CI/CD Pipeline
+        </a>
+
+        <a href="{{ url_for('main.dashboard') }}#settings">
+            ⚙ Settings
+        </a>
+
+        <div class="sidebar-bottom">
+            <p>Production Platform</p>
+            <span>Version 1.0.0</span>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>Production DevOps Dashboard</h1>
+                <p>Deployment and Infrastructure Management</p>
+            </div>
+
+            <div class="profile">
+
+                <span>{{ current_user.username }}</span>
+
+                <div class="avatar">
+                    {{ current_user.username[0]|upper }}
+                </div>
+
+                <a href="{{ url_for('auth.logout') }}">
+                    Logout
+                </a>
+
+            </div>
+
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+</body>
+</html>
